@@ -78,6 +78,7 @@ export function PreviewTable({
     .filter((i) => i.type === "expense")
     .reduce((s, i) => s + i.amount, 0);
   const totalProfit = items.reduce((s, i) => s + i.estimated_profit, 0);
+  const hasInvalidItem = items.some((i) => !i.description.trim() || i.amount <= 0);
 
   return (
     <Card className="space-y-4 border-emerald-200">
@@ -238,6 +239,12 @@ export function PreviewTable({
         ))}
       </div>
 
+      {hasInvalidItem && (
+        <p className="text-xs font-medium text-status-rose">
+          Setiap item wajib memiliki deskripsi dan nominal lebih dari Rp0 sebelum disimpan.
+        </p>
+      )}
+
       {/* Summary & Save */}
       <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-4 text-xs">
@@ -269,7 +276,7 @@ export function PreviewTable({
           <button
             type="button"
             onClick={onConfirmSave}
-            disabled={saving}
+            disabled={saving || hasInvalidItem}
             className="lc-btn-primary px-4 py-2 text-xs"
           >
             {saving ? (

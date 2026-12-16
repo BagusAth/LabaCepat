@@ -15,8 +15,8 @@ interface PriceSimulatorProps {
   onPriceDineinChange: (val: string) => void;
   commissionPct: number;
   onCommissionChange: (val: number) => void;
-  customDeliveryPrice: string;
-  onCustomDeliveryPriceChange: (val: string) => void;
+  customDeliveryPrice: string | null;
+  onCustomDeliveryPriceChange: (val: string | null) => void;
   isPublished: boolean;
   onIsPublishedChange: (val: boolean) => void;
   pricing: ProductPricingResult;
@@ -53,9 +53,13 @@ export function PriceSimulator({
   onCancelEdit,
 }: PriceSimulatorProps) {
   const parsedDinein = Number(priceDinein) || 0;
-  const parsedCustomDelivery = Number(customDeliveryPrice);
-  const usingCustomDelivery =
-    customDeliveryPrice.trim() !== "" && !Number.isNaN(parsedCustomDelivery) && parsedCustomDelivery > 0;
+  const usingCustomDelivery = customDeliveryPrice !== null;
+  const parsedCustomDelivery = usingCustomDelivery ? Number(customDeliveryPrice) : 0;
+  const deliveryInputError =
+    usingCustomDelivery &&
+    (customDeliveryPrice.trim() === "" || Number.isNaN(parsedCustomDelivery) || parsedCustomDelivery <= 0)
+      ? "Harga delivery harus angka > 0."
+      : null;
 
   // Hitung potensi rugi/gerusan jika dijual dengan harga dine-in di platform delivery
   const profitIfSoldAtDineinOnDelivery =
@@ -149,7 +153,7 @@ export function PriceSimulator({
             {usingCustomDelivery && (
               <button
                 type="button"
-                onClick={() => onCustomDeliveryPriceChange("")}
+                onClick={() => onCustomDeliveryPriceChange(null)}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-status-amber hover:underline"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -166,6 +170,9 @@ export function PriceSimulator({
             onChange={(e) => onCustomDeliveryPriceChange(e.target.value)}
             className="lc-input num-tabular py-1.5 text-sm font-semibold"
           />
+          {deliveryInputError && (
+            <p className="mt-1 text-[11px] font-medium text-status-rose">{deliveryInputError}</p>
+          )}
         </div>
 
         <div className="flex items-center justify-between text-xs">

@@ -33,6 +33,8 @@ export default function CatatKasPage() {
 
   // Filters & Feedback
   const [typeFilter, setTypeFilter] = React.useState<"all" | "income" | "expense">("all");
+  const [startDateFilter, setStartDateFilter] = React.useState("");
+  const [endDateFilter, setEndDateFilter] = React.useState("");
   const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -47,27 +49,34 @@ export default function CatatKasPage() {
     }
   }, []);
 
-  const loadTransactions = React.useCallback(async (filter: "all" | "income" | "expense") => {
-    setLoadingTx(true);
-    try {
-      const qs = filter === "all" ? "" : `?type=${filter}`;
-      const res = await fetch(`/api/transactions${qs}`, { cache: "no-store" });
-      const json = (await res.json()) as { success: boolean; data?: Transaction[] };
-      if (res.ok && json.success && json.data) {
-        setTransactions(json.data);
+  const loadTransactions = React.useCallback(
+    async (filter: "all" | "income" | "expense", start: string, end: string) => {
+      setLoadingTx(true);
+      try {
+        const params = new URLSearchParams();
+        if (filter !== "all") params.set("type", filter);
+        if (start) params.set("start_date", start);
+        if (end) params.set("end_date", end);
+        const qs = params.toString() ? `?${params.toString()}` : "";
+        const res = await fetch(`/api/transactions${qs}`, { cache: "no-store" });
+        const json = (await res.json()) as { success: boolean; data?: Transaction[] };
+        if (res.ok && json.success && json.data) {
+          setTransactions(json.data);
+        }
+      } finally {
+        setLoadingTx(false);
       }
-    } finally {
-      setLoadingTx(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   React.useEffect(() => {
     void loadProducts();
   }, [loadProducts]);
 
   React.useEffect(() => {
-    void loadTransactions(typeFilter);
-  }, [loadTransactions, typeFilter]);
+    void loadTransactions(typeFilter, startDateFilter, endDateFilter);
+  }, [loadTransactions, typeFilter, startDateFilter, endDateFilter]);
 
   async function handleParseAi() {
     if (!rawText.trim()) return;
@@ -159,7 +168,7 @@ export default function CatatKasPage() {
         type: "success",
         text: json.message ?? "Transaksi AI berhasil disimpan ke buku kas.",
       });
-      await loadTransactions(typeFilter);
+      await loadTransactions(typeFilter, startDateFilter, endDateFilter);
     } catch {
       setFeedback({ type: "error", text: "Gagal terhubung ke server saat menyimpan." });
     } finally {
@@ -176,7 +185,7 @@ export default function CatatKasPage() {
       });
       if (res.ok) {
         setDeleteTarget(null);
-        await loadTransactions(typeFilter);
+        await loadTransactions(typeFilter, startDateFilter, endDateFilter);
       }
     } finally {
       setDeleting(false);
@@ -268,7 +277,7 @@ export default function CatatKasPage() {
           onSaved={(msg) => {
             setFallbackNotice(null);
             setFeedback({ type: "success", text: msg });
-            void loadTransactions(typeFilter);
+            void loadTransactions(typeFilter, startDateFilter, endDateFilter);
           }}
           onError={(msg) => setFeedback({ type: "error", text: msg })}
         />
@@ -286,22 +295,54 @@ export default function CatatKasPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {(["all", "income", "expense"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setTypeFilter(f)}
-                className={cn(
-                  "rounded-control px-3 py-1.5 text-xs font-semibold transition",
-                  typeFilter === f
-                    ? "bg-brand-ink text-white"
-                    : "border border-slate-200 bg-brand-canvas text-slate-600 hover:bg-brand-subtle"
-                )}
-              >
-                {f === "all" ? "Semua" : f === "income" ? "Pemasukan" : "Pengeluaran"}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                aria-label="Tanggal mulai"
+                value={startDateFilter}
+                onChange={(e) => setStartDateFilter(e.target.value)}
+                className="lc-input w-auto py-1 text-xs"
+              />
+              <span className="text-xs text-slate-400">s/d</span>
+              <input
+                type="date"
+                aria-label="Tanggal akhir"
+                value={endDateFilter}
+                onChange={(e) => setEndDateFilter(e.target.value)}
+                className="lc-input w-auto py-1 text-xs"
+              />
+              {(startDateFilter || endDateFilter) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDateFilter("");
+                    setEndDateFilter("");
+                  }}
+                  className="text-xs font-semibold text-status-rose hover:underline"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {(["all", "income", "expense"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setTypeFilter(f)}
+                  className={cn(
+                    "rounded-control px-3 py-1.5 text-xs font-semibold transition",
+                    typeFilter === f
+                      ? "bg-brand-ink text-white"
+                      : "border border-slate-200 bg-brand-canvas text-slate-600 hover:bg-brand-subtle"
+                  )}
+                >
+                  {f === "all" ? "Semua" : f === "income" ? "Pemasukan" : "Pengeluaran"}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

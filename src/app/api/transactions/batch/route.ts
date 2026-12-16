@@ -39,10 +39,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validasi agar product_id yang dikirim benar-benar milik toko ini
+    const requestedProductIds = Array.from(
+      new Set(
+        body.items
+          .map((i) => i.product_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0)
+      )
+    );
+
+    const validProductIds = new Set<string>();
+    if (requestedProductIds.length > 0) {
+      const { data: storeProducts } = await context.supabase
+        .from("products")
+        .select("id")
+        .eq("store_id", context.store.id)
+        .in("id", requestedProductIds);
+      for (const p of storeProducts ?? []) {
+        validProductIds.add(p.id);
+      }
+    }
+
     const today = getTodayJakarta();
     const rows = body.items.map((item) => ({
       store_id: context.store.id,
-      product_id: item.product_id ?? null,
+      product_id:
+        item.type === "income" && item.product_id && validProductIds.has(item.product_id)
+          ? item.product_id
+          : null,
       type: item.type,
       category: item.category?.trim() || (item.type === "income" ? "Penjualan Menu" : "Operasional"),
       description: item.description.trim(),

@@ -43,7 +43,7 @@ export default function HppPage() {
   const [overheadCost, setOverheadCost] = React.useState("800");
   const [priceDinein, setPriceDinein] = React.useState("18000");
   const [commissionPct, setCommissionPct] = React.useState(25);
-  const [customDeliveryPrice, setCustomDeliveryPrice] = React.useState("");
+  const [customDeliveryPrice, setCustomDeliveryPrice] = React.useState<string | null>(null);
   const [isPublished, setIsPublished] = React.useState(true);
   const [rows, setRows] = React.useState<RecipeRowDraft[]>([createEmptyRow()]);
 
@@ -82,7 +82,7 @@ export default function HppPage() {
     setOverheadCost("800");
     setPriceDinein("18000");
     setCommissionPct(25);
-    setCustomDeliveryPrice("");
+    setCustomDeliveryPrice(null);
     setIsPublished(true);
     setRows([createEmptyRow()]);
   }
@@ -110,7 +110,7 @@ export default function HppPage() {
     setCustomDeliveryPrice(
       Number(product.price_delivery) !== loadedPricing.recommendedPriceDelivery
         ? String(product.price_delivery)
-        : ""
+        : null
     );
     setIsPublished(product.is_published);
 
@@ -139,7 +139,7 @@ export default function HppPage() {
   const parsedPackaging = Number(packagingCost);
   const parsedOverhead = Number(overheadCost);
   const parsedDinein = Number(priceDinein);
-  const parsedCustomDelivery = Number(customDeliveryPrice);
+  const parsedCustomDelivery = customDeliveryPrice !== null ? Number(customDeliveryPrice) : NaN;
 
   const validPackaging = !Number.isNaN(parsedPackaging) && parsedPackaging >= 0 ? parsedPackaging : 0;
   const validOverhead = !Number.isNaN(parsedOverhead) && parsedOverhead >= 0 ? parsedOverhead : 0;
@@ -153,10 +153,19 @@ export default function HppPage() {
     priceDinein: validDinein,
     deliveryCommissionPct: commissionPct,
     customPriceDelivery:
-      customDeliveryPrice.trim() !== "" && !Number.isNaN(parsedCustomDelivery) && parsedCustomDelivery > 0
+      customDeliveryPrice !== null &&
+      customDeliveryPrice.trim() !== "" &&
+      !Number.isNaN(parsedCustomDelivery) &&
+      parsedCustomDelivery > 0
         ? parsedCustomDelivery
         : undefined,
   });
+
+  const deliveryFieldError =
+    customDeliveryPrice !== null &&
+    (customDeliveryPrice.trim() === "" || Number.isNaN(parsedCustomDelivery) || parsedCustomDelivery <= 0)
+      ? "Harga delivery harus lebih dari 0."
+      : null;
 
   const costFieldError =
     packagingCost.trim() === "" || Number.isNaN(parsedPackaging) || parsedPackaging < 0
@@ -165,7 +174,7 @@ export default function HppPage() {
         ? "Biaya overhead harus angka >= 0."
         : priceDinein.trim() === "" || Number.isNaN(parsedDinein) || parsedDinein <= 0
           ? "Harga jual Dine-in harus lebih dari 0."
-          : null;
+          : deliveryFieldError;
 
   const hasInvalidRow = rows.some((r) => getRowValidationError(r) !== null);
   const canSave = Boolean(name.trim()) && !costFieldError && !hasInvalidRow;
@@ -384,7 +393,7 @@ export default function HppPage() {
             commissionPct={commissionPct}
             onCommissionChange={(val) => {
               setCommissionPct(val);
-              setCustomDeliveryPrice("");
+              setCustomDeliveryPrice(null);
             }}
             customDeliveryPrice={customDeliveryPrice}
             onCustomDeliveryPriceChange={setCustomDeliveryPrice}
