@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-brand-canvas text-brand-ink font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  .num-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .lc-card {
+    @apply bg-brand-surface border border-slate-200 rounded-card p-5 shadow-sm;
+  }
+  .lc-btn-primary {
+    @apply inline-flex items-center justify-center rounded-control bg-brand-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50;
+  }
+  .lc-btn-demo {
+    @apply inline-flex items-center justify-center rounded-control bg-status-emerald px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50;
+  }
+  .lc-btn-secondary {
+    @apply inline-flex items-center justify-center rounded-control border border-slate-200 bg-brand-surface px-4 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-subtle;
+  }
+  .lc-btn-danger {
+    @apply inline-flex items-center justify-center rounded-control bg-status-rose px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700;
+  }
+  .lc-input {
+    @apply w-full rounded-control border border-slate-200 bg-brand-surface px-3 py-2 text-sm text-brand-ink placeholder:text-slate-400 focus:border-brand-ink focus:outline-none;
+  }
+}
